@@ -91,7 +91,8 @@ src/
 
 ### Deploy
 
-Every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`). In the
+Every push to `main` runs the CI checks and, when they pass, deploys to GitHub Pages
+(`.github/workflows/pages.yml`). In the
 repository settings, Pages must use **GitHub Actions** as its source.
 
 ## License
