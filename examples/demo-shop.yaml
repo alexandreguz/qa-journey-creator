@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://alexandreguz.github.io/qa-journey-creator/schema/journeys.schema.json
+# Demo Shop: a fictional web shop used to show qa-journey-creator.
+project: demo-shop
+title: Demo Shop — staging E2E checklist
+instructions: |
+  Run every case by hand on **staging**. Fill in *Run test data* as values appear:
+  every check that uses a value, such as `{{ORDER_ID}}`, then shows it.
+
+  Start with J0. If something in J0 is missing, mark the cases that depend on it as Blocked.
+links:
+  - { label: Shop (staging), url: "https://shop.staging.example.com" }
+  - { label: Admin (staging), url: "https://admin.staging.example.com" }
+  - { label: Test plan, url: "https://wiki.example.com/demo-shop/test-plan" }
+layers:
+  - { id: shop, label: Shop }
+  - { id: api, label: API }
+  - { id: admin, label: Admin }
+  - { id: email, label: Email }
+variables:
+  - { key: USER_EMAIL, label: Test customer email, hint: "use a new +alias each run" }
+  - { key: ORDER_ID, label: Order id, hint: shown on the confirmation page }
+refTypes:
+  plan:
+    label: Test plan
+    url: "https://wiki.example.com/demo-shop/test-plan#{id}"
+    rules:
+      - { match: "^TC-MAIL-", url: "https://wiki.example.com/demo-shop/emails#{id}" }
+coverage:
+  - refType: plan
+    ids: [TC-ACC-001, TC-CART-001, TC-PAY-001, TC-PAY-002, TC-MAIL-001, TC-ADM-001]
+journeys:
+  - id: J0
+    title: Prepare the run
+    goal: Record what is deployed and make sure the test accounts exist.
+    owner: Ana
+    flow: [admin]
+    stages:
+      - title: Environment
+        cases:
+          - id: PREP-001
+            title: Record the deployed versions
+            checks:
+              - {
+                  id: shop-version,
+                  layer: admin,
+                  text: "Admin › About shows the shop version; copy it into the run fields",
+                }
+              - { id: api-health, layer: api, text: "`GET /health` returns `200` with `status: ok`" }
+  - id: J1
+    title: New customer buys a mug
+    goal: One customer signs up and places an order; follow the order {{ORDER_ID}} to the admin and the mailbox.
+    owner: Ana
+    flow: [shop, api, admin, email]
+    vars: [USER_EMAIL, ORDER_ID]
+    stages:
+      - title: Sign up
+        cases:
+          - id: CHK-001
+            title: Sign up with email
+            refs: { plan: TC-ACC-001 }
+            checks:
+              - { id: form, layer: shop, text: "Sign up with `{{USER_EMAIL}}`; the welcome page opens" }
+              - { id: api-user, layer: api, text: "`GET /api/users?email={{USER_EMAIL}}` returns one user" }
+      - title: Cart and payment
+        cases:
+          - id: CHK-002
+            title: Add a mug to the cart
+            refs: { plan: TC-CART-001 }
+            checks:
+              - { id: add, layer: shop, text: "Add **Blue mug** to the cart; the cart badge shows 1" }
+          - id: CHK-003
+            title: Pay with a test card
+            note: Use the card `4242 4242 4242 4242`, any future date and any CVC.
+            refs: { plan: [TC-PAY-001, TC-PAY-002] }
+            tests:
+              - "tests/checkout.spec.ts › checkout › pays with a test card"
+            checks:
+              - {
+                  id: pay,
+                  layer: shop,
+                  text: "Pay; the confirmation page shows the order id: note it as ORDER_ID",
+                }
+              - { id: api-order, layer: api, text: "`GET /api/orders/{{ORDER_ID}}` returns `status: paid`" }
+              - { id: admin-order, layer: admin, text: "Orders list shows {{ORDER_ID}} as Paid" }
+      - title: Emails
+        cases:
+          - id: CHK-004
+            title: Order confirmation email
+            refs: { plan: TC-MAIL-001 }
+            checks:
+              - {
+                  id: mail-arrives,
+                  layer: email,
+                  text: "“Your order {{ORDER_ID}}” arrives at {{USER_EMAIL}} within 2 minutes",
+                }
+  - id: J2
+    title: Admin refunds the order
+    goal: The order from J1 is refunded from the admin.
+    owner: Bruno
+    flow: [admin, api]
+    vars: [ORDER_ID]
+    stages:
+      - title: Refund
+        cases:
+          - id: ADM-001
+            title: Refund the order
+            refs: { plan: TC-ADM-001 }
+            checks:
+              - {
+                  id: refund,
+                  layer: admin,
+                  text: "Refund {{ORDER_ID}} from the order page; its status becomes Refunded",
+                }
+              - {
+                  id: api-refund,
+                  layer: api,
+                  text: "`GET /api/orders/{{ORDER_ID}}` returns `status: refunded`",
+                }

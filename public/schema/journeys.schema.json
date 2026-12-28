@@ -1,0 +1,451 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "description": "Stable id. Run progress is stored under it, so changing it starts every tester from zero."
+    },
+    "title": {
+      "description": "Page title.",
+      "type": "string"
+    },
+    "instructions": {
+      "description": "Shown at the top of Run mode. Supports `code`, **bold** and {{VAR}}.",
+      "type": "string"
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Text of the link."
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Address of the link."
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ],
+        "additionalProperties": false,
+        "description": "A link shown in Run mode: an environment, a dashboard, the test plan."
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Id used by checks and journey flows."
+              },
+              "label": {
+                "description": "Display name. Defaults to the id.",
+                "type": "string"
+              },
+              "color": {
+                "description": "CSS color of the label. Defaults to a palette color.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "A place where a tester looks to verify a check: web app, API, admin, email, logs…"
+      }
+    },
+    "runFields": {
+      "description": "Run-level fields. Default: Tester, Date, Environment, Version / commit, Scope.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Stable key; run values are stored under it."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Display name."
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "additionalProperties": false,
+        "description": "A run-level field such as tester, date or environment."
+      }
+    },
+    "howOptions": {
+      "description": "Choices for \"How it was run\". Default: Manual, Automated, API / DevTools, Mixed.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_]+$",
+            "description": "Used in text as {{KEY}}."
+          },
+          "label": {
+            "description": "Display name.",
+            "type": "string"
+          },
+          "hint": {
+            "description": "Where the tester finds the value.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false,
+        "description": "Run test data: a value produced during the run that later steps need."
+      }
+    },
+    "refTypes": {
+      "description": "Kinds of source ids, by key (the key is used in case refs).",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "description": "Display name, such as Test plan or Jira.",
+            "type": "string"
+          },
+          "url": {
+            "description": "URL template; {id} is replaced by the ref id.",
+            "type": "string"
+          },
+          "rules": {
+            "description": "Per-id URL templates: the first rule whose `match` regex matches the id wins.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "match": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Regular expression tested against the ref id."
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "URL template for matching ids; {id} is replaced by the id."
+                }
+              },
+              "required": [
+                "match",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "A kind of source id, such as test plan ids or tickets."
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "refType": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ref type whose ids are expected."
+          },
+          "ids": {
+            "description": "Expected ids, listed in the file.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "file": {
+            "description": "File to read expected ids from, relative to the journeys file's folder.",
+            "type": "string"
+          },
+          "pattern": {
+            "description": "Regex applied to `file`: the first capture group, or the whole match.",
+            "type": "string"
+          },
+          "except": {
+            "description": "Ids intentionally left out.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "refType"
+        ],
+        "additionalProperties": false,
+        "description": "Source ids that some case must reference."
+      }
+    },
+    "testsRoot": {
+      "description": "Folder that tests[].file is relative to, relative to the journeys file's folder.",
+      "type": "string"
+    },
+    "journeys": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Short id shown everywhere, such as J1."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the journey covers, in a few words."
+          },
+          "goal": {
+            "description": "What the journey proves and which record it follows.",
+            "type": "string"
+          },
+          "owner": {
+            "description": "Who runs it. Several names separated by commas.",
+            "type": "string"
+          },
+          "flow": {
+            "description": "Layer ids in the order the record crosses them.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "vars": {
+            "description": "Variables the tester needs to note down.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "description": "The point of the journey, such as Sign up or Payment.",
+                  "type": "string"
+                },
+                "cases": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._:-]+$",
+                        "description": "Unique in the file. Saved progress is keyed by it: never reuse it for something else."
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What the tester does, in a few words."
+                      },
+                      "note": {
+                        "description": "Preconditions, how to trigger something, known issues.",
+                        "type": "string"
+                      },
+                      "refs": {
+                        "description": "Source ids by ref type: {refType: id | [ids] | [{id, url}]}.",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "url": {
+                                      "description": "Overrides the ref type's URL for this id.",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "url": {
+                                        "description": "Overrides the ref type's URL for this id.",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "tests": {
+                        "description": "Automated tests covering part of the case (reference only).",
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "description": "Test file, relative to `testsRoot`.",
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "description": "Test title, or its last part."
+                                }
+                              },
+                              "required": [
+                                "title"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ],
+                          "description": "An automated test covering part of the case: \"file › describe › title\", \"title\" or {file, title}."
+                        }
+                      },
+                      "checks": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9._-]+$",
+                              "description": "Unique within the case. Saved progress is keyed by it."
+                            },
+                            "layer": {
+                              "description": "Layer id where the tester looks.",
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string",
+                              "description": "What to verify. Supports `code`, **bold** and {{VAR}}."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "text"
+                          ],
+                          "additionalProperties": false,
+                          "description": "One thing to verify."
+                        },
+                        "description": "What to verify, in order."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "checks"
+                    ],
+                    "additionalProperties": false,
+                    "description": "One scenario to run by hand."
+                  }
+                }
+              },
+              "required": [
+                "cases"
+              ],
+              "additionalProperties": false,
+              "description": "Cases that happen at the same point of the journey."
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "stages"
+        ],
+        "additionalProperties": false,
+        "description": "A chain of cases that follows one record through every layer it touches."
+      },
+      "description": "The journeys, in the order testers should run them."
+    }
+  },
+  "required": [
+    "project",
+    "journeys"
+  ],
+  "additionalProperties": false,
+  "description": "A journeys file for qa-journey-creator.",
+  "title": "journeys file"
+}
